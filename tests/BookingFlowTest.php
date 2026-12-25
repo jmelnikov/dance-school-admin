@@ -349,14 +349,25 @@ class BookingFlowTest extends WebTestCase
         self::assertSelectorTextContains('.field-error', 'Понедельник');
     }
 
+    public function testClientSeesRussianPageInAdminSection(): void
+    {
+        $slug = $this->createCalendar('+79990000001');
+        $this->logout();
+        $this->bookAsGuest($slug, '+79990000002');
+        $this->showErrorPages();
+
+        foreach (['/admin', '/admin/schedule'] as $url) {
+            $this->browser->request('GET', $url);
+            self::assertResponseStatusCodeSame(403);
+            self::assertSelectorTextSame('h1', 'Раздел для администраторов');
+            self::assertSelectorExists('main a[href="/my"]');
+        }
+    }
+
     #[DataProvider('missingPages')]
     public function testMissingPageIsInRussian(string $url, string $title): void
     {
-        // В режиме отладки вместо страницы 404 показывается трассировка
-        static::getContainer()->get('event_dispatcher')->addListener(
-            KernelEvents::REQUEST,
-            static fn (RequestEvent $event) => $event->getRequest()->attributes->set('showException', false),
-        );
+        $this->showErrorPages();
         $this->browser->request('GET', $url);
         self::assertResponseStatusCodeSame(404);
         self::assertSelectorTextSame('h1', $title);
@@ -384,6 +395,17 @@ class BookingFlowTest extends WebTestCase
         yield ['12345', null];
         yield ['+7 999 123', null];
         yield ['телефон', null];
+    }
+
+    /**
+     * В режиме отладки вместо страницы ошибки показывается трассировка.
+     */
+    private function showErrorPages(): void
+    {
+        static::getContainer()->get('event_dispatcher')->addListener(
+            KernelEvents::REQUEST,
+            static fn (RequestEvent $event) => $event->getRequest()->attributes->set('showException', false),
+        );
     }
 
     private function register(string $phone): void

@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% set isAdmin = app.request.pathInfo starts with '/admin' %}
+
+{% block title %}{{ isAdmin ? 'Раздел для администраторов' : 'Доступ закрыт' }}{% endblock %}
+
+{% block body %}
+    {% if isAdmin %}
+        <h1>Раздел для администраторов</h1>
+        <p>У вас пока нет своего расписания. Создайте его, чтобы принимать записи, или вернитесь к своим записям.</p>
+        <p class="actions">
+            <a class="button" href="{{ path('my') }}">Мои записи</a>
+            <a class="button secondary" href="{{ path('register') }}">Создать расписание</a>
+        </p>
+    {% else %}
+        <h1>Доступ закрыт</h1>
+        <p>Это действие вам недоступно. Вернитесь на главную и попробуйте ещё раз.</p>
+        <p><a class="button" href="{{ path('home') }}">На главную</a></p>
+    {% endif %}
+{% endblock %}
