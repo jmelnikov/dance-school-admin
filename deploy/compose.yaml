@@ -7,7 +7,7 @@ services:
     image: ${IMAGE:?не задан образ}
     # Наружу порт не открыт: запросы приходят через Caddy
     ports:
-      - "127.0.0.1:${APP_PORT:-8081}:80"
+      - "127.0.0.1:${APP_PORT:-8090}:80"
     env_file:
       - path: app.env
         required: false

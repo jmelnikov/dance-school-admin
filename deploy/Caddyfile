@@ -7,5 +7,5 @@ dance-school-admin.mlnkv.dev {
 		}
 	}
 	encode
-	reverse_proxy 127.0.0.1:8081
+	reverse_proxy 127.0.0.1:8090
 }
