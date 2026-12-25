@@ -11,6 +11,9 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 class WebhookSender
 {
+    public const CREATED = 'booking.created';
+    public const CANCELLED = 'booking.cancelled';
+
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly LoggerInterface $logger,
@@ -19,7 +22,10 @@ class WebhookSender
     ) {
     }
 
-    public function bookingCreated(Booking $booking): WebhookStatus
+    /**
+     * @param self::* $event
+     */
+    public function send(string $event, Booking $booking): WebhookStatus
     {
         if ('' === $this->url) {
             return WebhookStatus::Disabled;
@@ -29,7 +35,7 @@ class WebhookSender
             $statusCode = $this->httpClient->request('POST', $this->url, [
                 'headers' => ['Content-Type' => 'application/json'],
                 // Кириллица без \u-последовательностей, чтобы тело было удобно читать
-                'body' => json_encode($this->payload($booking), \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR),
+                'body' => json_encode($this->payload($event, $booking), \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR),
                 'timeout' => 3,
                 'max_duration' => 3,
                 'max_redirects' => 0,
@@ -49,18 +55,19 @@ class WebhookSender
         return WebhookStatus::Sent;
     }
 
-    private function payload(Booking $booking): array
+    private function payload(string $event, Booking $booking): array
     {
         $schedule = $booking->getSchedule();
         $owner = $schedule->getOwner();
 
         return [
-            'event' => 'booking.created',
+            'event' => $event,
             'booking' => [
                 'id' => $booking->getId(),
                 'starts_at' => $booking->getStartsAt()->format(\DATE_ATOM),
                 'ends_at' => $booking->getEndsAt()->format(\DATE_ATOM),
                 'created_at' => $booking->getCreatedAt()->format(\DATE_ATOM),
+                'cancelled_at' => $booking->getCancelledAt()?->format(\DATE_ATOM),
                 'format' => $schedule->getFormat()->value,
             ],
             'client' => [

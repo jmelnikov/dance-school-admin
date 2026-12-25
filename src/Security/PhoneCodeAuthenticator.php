@@ -90,26 +90,31 @@ class PhoneCodeAuthenticator extends AbstractAuthenticator implements Authentica
 
     private function resolveUser(array $pending): User
     {
-        $user = $this->users->findOneBy(['phone' => $pending['phone']]);
-
         if (PendingConfirmation::LOGIN === $pending['action']) {
-            return $user ?? throw new CustomUserMessageAuthenticationException('Пользователь не найден.');
+            return $this->users->findOneBy(['phone' => $pending['phone']])
+                ?? throw new CustomUserMessageAuthenticationException('Пользователь не найден.');
         }
 
-        if (null === $user) {
-            $user = new User($pending['phone'], $pending['firstName'], $pending['lastName']);
-            $this->em->persist($user);
-        }
+        $connection = $this->em->getConnection();
 
-        // Клиент, который уже записывался, может стать администратором
-        if (PendingConfirmation::REGISTER === $pending['action'] && null === $user->getSchedule()) {
-            $user->rename($pending['firstName'], $pending['lastName']);
-            $user->becomeAdmin($pending['businessName']);
-        }
+        return $connection->transactional(function () use ($connection, $pending) {
+            // Один номер могут одновременно подтвердить с двух устройств:
+            // второй запрос не упадёт, а возьмёт уже созданного пользователя
+            $connection->executeStatement(
+                'INSERT INTO app_user (phone, first_name, last_name) VALUES (?, ?, ?) ON CONFLICT (phone) DO NOTHING',
+                [$pending['phone'], $pending['firstName'], $pending['lastName']],
+            );
+            $user = $this->users->findOneBy(['phone' => $pending['phone']]);
 
-        $this->em->flush();
+            // Клиент, который уже записывался, может стать администратором
+            if (PendingConfirmation::REGISTER === $pending['action'] && null === $user->getSchedule()) {
+                $user->rename($pending['firstName'], $pending['lastName']);
+                $user->becomeAdmin($pending['businessName']);
+                $this->em->flush();
+            }
 
-        return $user;
+            return $user;
+        });
     }
 
     private function finishBooking(Request $request, User $user, array $pending): Response

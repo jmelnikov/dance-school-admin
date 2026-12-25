@@ -43,6 +43,7 @@ class Booking
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $cancelledAt = null;
 
+    /** Результат последней отправки: о создании или об отмене записи. */
     #[ORM\Column(enumType: WebhookStatus::class)]
     private WebhookStatus $webhookStatus = WebhookStatus::Disabled;
 
@@ -65,6 +66,11 @@ class Booking
     public function cancel(\DateTimeImmutable $now): void
     {
         $this->cancelledAt ??= $now;
+    }
+
+    public function getCancelledAt(): ?\DateTimeImmutable
+    {
+        return $this->cancelledAt;
     }
 
     public function isCancelled(): bool

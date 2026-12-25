@@ -23,14 +23,44 @@ class BookingRepository extends ServiceEntityRepository
         return $this->count(['schedule' => $schedule, 'startsAt' => $startsAt, 'cancelledAt' => null]);
     }
 
-    public function hasActive(Schedule $schedule, User $client, \DateTimeImmutable $startsAt): bool
+    /**
+     * Действующая запись клиента к любому администратору, которая пересекается
+     * по времени с записью, начинающейся в $startsAt.
+     */
+    public function findOverlapping(User $client, \DateTimeImmutable $startsAt): ?Booking
     {
-        return 0 < $this->count([
-            'schedule' => $schedule,
-            'client' => $client,
-            'startsAt' => $startsAt,
-            'cancelledAt' => null,
-        ]);
+        $duration = sprintf('%d minutes', Booking::DURATION_MINUTES);
+
+        return $this->createQueryBuilder('b')
+            ->andWhere('b.client = :client AND b.cancelledAt IS NULL')
+            ->andWhere('b.startsAt > :after AND b.startsAt < :before')
+            ->setParameter('client', $client)
+            ->setParameter('after', $startsAt->modify('-'.$duration))
+            ->setParameter('before', $startsAt->modify('+'.$duration))
+            ->orderBy('b.startsAt')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    /**
+     * Будущее время, на которое записано больше всего клиентов.
+     *
+     * @return array{startsAt: \DateTimeImmutable, clients: int}|null
+     */
+    public function findBusiestSlot(Schedule $schedule, \DateTimeImmutable $now): ?array
+    {
+        return $this->createQueryBuilder('b')
+            ->select('b.startsAt AS startsAt', 'COUNT(b.id) AS clients')
+            ->andWhere('b.schedule = :schedule AND b.cancelledAt IS NULL AND b.startsAt > :now')
+            ->setParameter('schedule', $schedule)
+            ->setParameter('now', $now)
+            ->groupBy('b.startsAt')
+            ->orderBy('clients', 'DESC')
+            ->addOrderBy('b.startsAt')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 
     /**

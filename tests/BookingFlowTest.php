@@ -179,6 +179,119 @@ class BookingFlowTest extends WebTestCase
         $this->em()->flush();
     }
 
+    #[DataProvider('neighbourTimes')]
+    public function testClientCannotOverlapBookingsOfDifferentAdmins(string $existing, bool $allowed): void
+    {
+        $first = $this->createCalendar('+79990000001', capacity: 5);
+        $this->logout();
+        $second = $this->createCalendar('+79990000002', capacity: 5);
+        $this->logout();
+        $this->bookAsGuest($first, '+79990000003');
+        $this->em()->getConnection()->executeStatement('UPDATE booking SET starts_at = ?', [$existing]);
+        $this->em()->clear();
+
+        $this->browser->request('GET', "/c/$second/book/".self::MONDAY_10);
+        $this->browser->submitForm('Записаться');
+
+        if ($allowed) {
+            self::assertResponseRedirects('/my');
+            self::assertCount(2, $this->bookings());
+
+            return;
+        }
+
+        self::assertResponseRedirects("/c/$second");
+        $this->browser->followRedirect();
+        self::assertSelectorTextContains('.flash.error', 'У вас уже есть запись на это время: Студия +79990000001');
+        self::assertCount(1, $this->bookings());
+
+        // После отмены время снова свободно
+        $this->browser->request('GET', '/my');
+        $this->browser->submitForm('Отменить');
+        $this->browser->request('GET', "/c/$second/book/".self::MONDAY_10);
+        $this->browser->submitForm('Записаться');
+        self::assertResponseRedirects('/my');
+    }
+
+    public static function neighbourTimes(): iterable
+    {
+        yield 'то же время' => ['2026-12-28 10:00:00', false];
+        yield 'началась на полчаса раньше' => ['2026-12-28 09:30:00', false];
+        yield 'начнётся на полчаса позже' => ['2026-12-28 10:30:00', false];
+        yield 'закончится к началу' => ['2026-12-28 09:00:00', true];
+        yield 'начнётся сразу после' => ['2026-12-28 11:00:00', true];
+    }
+
+    public function testCancellationSendsWebhookOnce(): void
+    {
+        $slug = $this->createCalendar('+79990000001');
+        $this->logout();
+        $this->bookAsGuest($slug, '+79990000002');
+        $token = $this->browser->followRedirect()->filter('.booking input[name=_token]')->attr('value');
+        $id = $this->bookings()[0]->getId();
+
+        foreach (range(1, 2) as $ignored) {
+            $this->browser->request('POST', "/my/bookings/$id/cancel", ['_token' => $token]);
+            self::assertResponseRedirects('/my');
+        }
+
+        self::assertSame(['booking.created', 'booking.cancelled'], array_column(array_column($this->webhooks, 'body'), 'event'));
+        self::assertNull($this->webhooks[0]['body']['booking']['cancelled_at']);
+        self::assertSame($id, $this->webhooks[1]['body']['booking']['id']);
+        self::assertSame('2026-12-25T12:30:00+03:00', $this->webhooks[1]['body']['booking']['cancelled_at']);
+    }
+
+    public function testFailedWebhookKeepsTheCancellation(): void
+    {
+        $slug = $this->createCalendar('+79990000001');
+        $this->logout();
+        $this->bookAsGuest($slug, '+79990000002');
+        $this->browser->followRedirect();
+        $this->webhookResponse = 500;
+        $this->browser->submitForm('Отменить');
+
+        self::assertResponseRedirects('/my');
+        self::assertTrue($this->bookings()[0]->isCancelled());
+        self::assertSame(WebhookStatus::Failed, $this->bookings()[0]->getWebhookStatus());
+    }
+
+    public function testLimitCannotBeLowerThanBookedClients(): void
+    {
+        $slug = $this->createCalendar('+79990000001', capacity: 3);
+        $admin = $this->browser->getCookieJar()->all();
+        foreach (['+79990000002', '+79990000003'] as $phone) {
+            $this->logout();
+            $this->bookAsGuest($slug, $phone);
+        }
+        $this->logout();
+        foreach ($admin as $cookie) {
+            $this->browser->getCookieJar()->set($cookie);
+        }
+
+        foreach ([
+            ['schedule[format]' => 'group', 'schedule[capacity]' => '1'],
+            ['schedule[format]' => 'individual'],
+        ] as $fields) {
+            $this->browser->request('GET', '/admin/schedule');
+            $this->browser->submitForm('Сохранить', $fields);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSelectorTextContains('.field-error', 'На 28.12.2026 10:00 уже записано клиентов: 2');
+            $this->em()->clear();
+            self::assertSame(3, $this->bookings()[0]->getSchedule()->getCapacity());
+        }
+
+        // Ровно столько мест, сколько занято, сохранить можно
+        $this->browser->request('GET', '/admin/schedule');
+        $this->browser->submitForm('Сохранить', ['schedule[format]' => 'group', 'schedule[capacity]' => '2']);
+        self::assertResponseRedirects('/admin');
+
+        // Отменённые записи не мешают снизить лимит
+        $this->em()->getConnection()->executeStatement('UPDATE booking SET cancelled_at = created_at');
+        $this->browser->request('GET', '/admin/schedule');
+        $this->browser->submitForm('Сохранить', ['schedule[format]' => 'individual']);
+        self::assertResponseRedirects('/admin');
+    }
+
     #[DataProvider('closedTimes')]
     public function testClosedTimeIsRejected(string $time): void
     {
@@ -205,7 +318,7 @@ class BookingFlowTest extends WebTestCase
         $second = $this->createCalendar('+79990000002');
         $this->logout();
         $this->bookAsGuest($first, '+79990000003');
-        $this->browser->request('GET', "/c/$second/book/".self::MONDAY_10);
+        $this->browser->request('GET', "/c/$second/book/2026-12-28T11:00");
         $this->browser->submitForm('Записаться');
         $crawler = $this->browser->followRedirect();
         self::assertSelectorTextContains('main', 'Студия +79990000001');

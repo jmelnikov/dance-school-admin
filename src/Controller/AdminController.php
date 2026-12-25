@@ -5,9 +5,11 @@ namespace App\Controller;
 use App\Entity\User;
 use App\Form\ScheduleType;
 use App\Repository\BookingRepository;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\ScheduleException;
+use App\Service\ScheduleService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -36,18 +38,22 @@ class AdminController extends AbstractController
     }
 
     #[Route('/admin/schedule', name: 'admin_schedule', methods: ['GET', 'POST'])]
-    public function schedule(Request $request, #[CurrentUser] User $user, EntityManagerInterface $em): Response
+    public function schedule(Request $request, #[CurrentUser] User $user, ScheduleService $schedules): Response
     {
         $schedule = $user->getSchedule();
         $form = $this->createForm(ScheduleType::class, ScheduleType::toFormData($schedule))->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
-            $schedule->configure($data['format'], $data['capacity'] ?? 1, ScheduleType::workingHours($data));
-            $em->flush();
-            $this->addFlash('success', 'Расписание сохранено.');
 
-            return $this->redirectToRoute('admin');
+            try {
+                $schedules->configure($schedule, $data['format'], $data['capacity'] ?? 1, ScheduleType::workingHours($data));
+                $this->addFlash('success', 'Расписание сохранено.');
+
+                return $this->redirectToRoute('admin');
+            } catch (ScheduleException $e) {
+                $form->addError(new FormError($e->getMessage()));
+            }
         }
 
         return $this->render('admin/schedule.html.twig', [
