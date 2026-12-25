@@ -1,0 +1,10 @@
+.git
+.idea
+.env.local
+.env.*.local
+tests
+var
+vendor
+compose.yaml
+Dockerfile
+*.md

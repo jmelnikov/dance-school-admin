@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Запись: {{ schedule.title }}{% endblock %}
+
+{% block body %}
+    <h1>{{ startsAt|ru_date }}, {{ startsAt|date('H:i') }}</h1>
+    <p>{{ schedule.title }}, 60 минут. <a href="{{ path('calendar', {slug: schedule.slug}) }}">Выбрать другое время</a></p>
+    {{ form_start(form, {attr: {class: 'card'}}) }}
+        {% if app.user %}<p>{{ app.user.fullName }}, {{ app.user.phone|phone }}</p>{% endif %}
+        {{ form_widget(form) }}
+        <button>Записаться</button>
+    {{ form_end(form) }}
+{% endblock %}

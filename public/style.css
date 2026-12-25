@@ -1,0 +1,50 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1d2430; background: #f4f5f7; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; padding: 14px 20px; background: #fff; border-bottom: 1px solid #dfe2e8; }
+header nav { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+main { max-width: 680px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { margin: 0 0 12px; font-size: 26px; line-height: 1.25; overflow-wrap: anywhere; }
+h2 { margin: 0 0 8px; font-size: 18px; }
+h3 { margin: 14px 0 4px; font-size: 16px; }
+a { color: #1a56c4; }
+small, .hint { color: #5b6472; font-size: 14px; font-weight: normal; }
+.logo { font-weight: 700; color: inherit; text-decoration: none; }
+.card { display: block; margin: 0 0 14px; padding: 18px; background: #fff; border: 1px solid #dfe2e8; border-radius: 10px; }
+.card > :last-child { margin-bottom: 0; }
+form.card div { margin-bottom: 14px; }
+.card > p:first-child, main > .flash:first-child { margin-top: 0; }
+form.card > button { margin-top: 4px; }
+label { display: block; margin-bottom: 4px; }
+input, select, button { font: inherit; }
+input:not([type=checkbox], [type=radio]), select { padding: 9px 10px; color: inherit; background: #fff; border: 1px solid #8b94a3; border-radius: 6px; }
+form.card input:not([type=checkbox], [type=radio]) { width: 100%; }
+button, .button { display: inline-block; padding: 10px 18px; color: #fff; background: #1a56c4; border: 1px solid #1a56c4; border-radius: 6px; text-decoration: none; cursor: pointer; }
+button:hover, .button:hover { background: #13439b; }
+.secondary { color: #1a56c4; background: #fff; }
+.secondary:hover { background: #eaf0fb; }
+button.link { padding: 0; color: #1a56c4; background: none; border: 0; text-decoration: underline; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.flash { padding: 10px 14px; border-radius: 6px; }
+.flash.success { color: #11572f; background: #dcf3e4; }
+.flash.error { color: #8f1d1d; background: #fbe3e3; }
+.field-error { margin: 0 0 4px; color: #b02020; font-size: 14px; }
+fieldset { margin: 0 0 18px; padding: 0; border: 0; }
+legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
+form.card .day-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin: 0; padding: 6px 0; border-bottom: 1px solid #eceef2; }
+.day-row label { margin: 0; }
+.day-row select { padding: 8px 4px; }
+.capacity { display: none; }
+form:has(input[value=group]:checked) .capacity { display: block; }
+.plain { margin: 0 0 12px; padding: 0; list-style: none; }
+.copy { display: flex; flex-wrap: wrap; gap: 8px; }
+.copy input { flex: 1 1 240px; min-width: 0; }
+.pager { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.slots { display: flex; flex-wrap: wrap; gap: 8px; }
+.slots .hint { margin: 0; }
+.slot { min-width: 76px; padding: 8px 12px; border: 1px solid #1a56c4; border-radius: 6px; text-align: center; text-decoration: none; }
+.slot small { display: block; }
+.slot:hover { background: #eaf0fb; }
+.slot.full, .slot.full:hover { color: #5b6472; background: #eceef2; border-color: #dfe2e8; }
+.booking { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.booking p { margin: 0; }
+.muted { background: transparent; }

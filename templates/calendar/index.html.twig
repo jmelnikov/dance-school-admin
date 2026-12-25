@@ -1,0 +1,34 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Запись: {{ schedule.title }}{% endblock %}
+
+{% block body %}
+    <h1>{{ schedule.title }}</h1>
+    <p>{{ schedule.group ? 'Групповая' : 'Индивидуальная' }} запись, 60 минут. Выберите время.</p>
+
+    <nav class="pager">
+        {% if page > 0 %}<a href="{{ path('calendar', {slug: schedule.slug, page: page - 1}) }}">← Раньше</a>{% endif %}
+        <span>{{ days|first.date|ru_date }} – {{ days|last.date|ru_date }}</span>
+        {% if page < lastPage %}<a href="{{ path('calendar', {slug: schedule.slug, page: page + 1}) }}">Позже →</a>{% endif %}
+    </nav>
+
+    {% for day in days %}
+        <section class="card">
+            <h2>{{ day.date|ru_date }}</h2>
+            <div class="slots">
+                {% for slot in day.slots %}
+                    {% if slot.free > 0 %}
+                        <a class="slot" href="{{ path('book', {slug: schedule.slug, time: slot.startsAt|date('Y-m-d\\TH:i')}) }}">
+                            {{ slot.startsAt|date('H:i') }}
+                            {% if schedule.group %}<small>мест: {{ slot.free }}</small>{% endif %}
+                        </a>
+                    {% else %}
+                        <span class="slot full">{{ slot.startsAt|date('H:i') }} <small>занято</small></span>
+                    {% endif %}
+                {% else %}
+                    <p class="hint">Нет времени для записи</p>
+                {% endfor %}
+            </div>
+        </section>
+    {% endfor %}
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Вход{% endblock %}
+
+{% block body %}
+    <h1>Вход</h1>
+    {{ form_start(form, {attr: {class: 'card'}}) }}
+        {{ form_widget(form) }}
+        <button>Получить код</button>
+    {{ form_end(form) }}
+    <p>Хотите принимать записи? <a href="{{ path('register') }}">Создать расписание</a></p>
+{% endblock %}

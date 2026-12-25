@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Настройка расписания{% endblock %}
+
+{% block body %}
+    <h1>Настройка расписания</h1>
+    {{ form_start(form, {attr: {class: 'card'}}) }}
+        {{ form_errors(form) }}
+        <fieldset>
+            <legend>Рабочие дни и часы</legend>
+            {% for day, name in days %}
+                <div class="day-row">
+                    <label>{{ form_widget(form['day' ~ day]) }} {{ name }}</label>
+                    <span>
+                        {{ form_widget(form['from' ~ day], {attr: {'aria-label': name ~ ', начало'}}) }}
+                        –
+                        {{ form_widget(form['to' ~ day], {attr: {'aria-label': name ~ ', конец'}}) }}
+                    </span>
+                </div>
+            {% endfor %}
+        </fieldset>
+        <fieldset>
+            <legend>Формат записи</legend>
+            {% for choice in form.format %}
+                <label class="choice">{{ form_widget(choice) }} {{ choice.vars.label }}</label>
+            {% endfor %}
+            {{ form_errors(form.format) }}
+        </fieldset>
+        <div class="capacity">{{ form_row(form.capacity) }}</div>
+        <p class="hint">Каждая запись длится 60 минут. Изменения не отменяют уже созданные записи.</p>
+        <button>Сохранить</button>
+    {{ form_end(form) }}
+{% endblock %}
