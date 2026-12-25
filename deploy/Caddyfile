@@ -1,4 +1,4 @@
-# Блок для /etc/caddy/Caddyfile
+# Блоки для /etc/caddy/Caddyfile
 dance-school-admin.mlnkv.dev {
 	tls {
 		# Let's Encrypt. Проверка TLS-ALPN через прокси Cloudflare не проходит, остаётся HTTP
@@ -8,4 +8,9 @@ dance-school-admin.mlnkv.dev {
 	}
 	encode
 	reverse_proxy 127.0.0.1:8090
+}
+
+# Нужен, если в Caddy отключён автоматический редирект (auto_https disable_redirects)
+http://dance-school-admin.mlnkv.dev {
+	redir https://{host}{uri} permanent
 }
