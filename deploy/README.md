@@ -59,7 +59,7 @@ sudo chmod 600 /home/deploy/.ssh/authorized_keys
 
 ## 4. Caddy и сертификат
 
-Добавьте блок из файла [Caddyfile](Caddyfile) в `/etc/caddy/Caddyfile` на сервере, затем:
+Добавьте блоки из файла [Caddyfile](Caddyfile) в `/etc/caddy/Caddyfile` на сервере, затем:
 
 ```shell
 sudo caddy validate --config /etc/caddy/Caddyfile
@@ -67,7 +67,7 @@ sudo systemctl reload caddy
 sudo journalctl -u caddy -f
 ```
 
-Сертификат Let's Encrypt Caddy получит и будет продлевать сам. В журнале должно появиться `certificate obtained successfully`. На сервере должны быть открыты порты 80 и 443.
+Сертификат Let's Encrypt Caddy получит и будет продлевать сам. В журнале должно появиться `certificate obtained successfully`. На сервере должны быть открыты порты 80 и 443. Второй блок перенаправляет HTTP на HTTPS.
 
 Проверка Let's Encrypt проходит по HTTP через прокси Cloudflare. Если в журнале ошибка 525, значит, Cloudflare перенаправляет проверку на HTTPS, где сертификата ещё нет. Переключите запись DNS в режим DNS only, дождитесь сертификата и верните Proxied.
 
