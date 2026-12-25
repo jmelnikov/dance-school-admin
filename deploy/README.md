@@ -3,19 +3,14 @@
 GitHub Actions прогоняет тесты, собирает Docker-образ, публикует его в ghcr.io и по SSH обновляет контейнер на сервере. Деплой идёт после каждого пуша в основную ветку.
 
 ```
-браузер → Cloudflare → nginx на сервере (443, Let's Encrypt) → контейнер (127.0.0.1:8081)
+браузер → Cloudflare → Caddy на сервере (443, Let's Encrypt) → контейнер (127.0.0.1:8081)
 ```
 
-Инструкция рассчитана на Debian или Ubuntu с nginx и архитектурой x86-64.
+Инструкция рассчитана на Debian 13 с архитектурой x86-64 (`uname -m` выводит `x86_64`) и Caddy, установленный в системе, а не в контейнере.
 
 ## 1. Сервер
 
-Нужны Docker с плагином Compose 2.24 или новее, nginx и certbot:
-
-```shell
-docker compose version
-sudo apt install nginx certbot python3-certbot-nginx
-```
+Нужен плагин Docker Compose 2.24 или новее. Проверить: `docker compose version`.
 
 Пользователь для деплоя и папка приложения:
 
@@ -54,20 +49,21 @@ sudo chmod 600 /home/deploy/.ssh/authorized_keys
 
 Для `dance-school-admin` нужна запись A с IP сервера и включённым прокси (Proxied). Если работает запись `*`, указывающая на этот же сервер, отдельная не нужна.
 
-## 4. nginx и сертификат
+## 4. Caddy и сертификат
 
-Скопируйте [nginx.conf](nginx.conf) на сервер в `/etc/nginx/sites-available/dance-school-admin`, затем:
+Добавьте блок из файла [Caddyfile](Caddyfile) в `/etc/caddy/Caddyfile` на сервере, затем:
 
 ```shell
-sudo ln -s /etc/nginx/sites-available/dance-school-admin /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx --redirect -d dance-school-admin.mlnkv.dev
-sudo certbot renew --dry-run
+sudo caddy validate --config /etc/caddy/Caddyfile
+sudo systemctl reload caddy
+sudo journalctl -u caddy -f
 ```
 
-Проверка Let's Encrypt проходит по HTTP через прокси Cloudflare. Если certbot получает ошибку 525, значит, Cloudflare перенаправляет проверку на HTTPS, где сертификата ещё нет. Переключите запись DNS в режим DNS only, выпустите сертификат и верните Proxied.
+Сертификат Let's Encrypt Caddy получит и будет продлевать сам. В журнале должно появиться `certificate obtained successfully`. На сервере должны быть открыты порты 80 и 443.
 
-После выпуска в Cloudflare подходит режим SSL/TLS «Full (strict)». Он действует на весь домен, поэтому включайте его, только если сертификаты есть и у остальных сайтов. Режим «Flexible» не подойдёт: будет бесконечное перенаправление.
+Проверка Let's Encrypt проходит по HTTP через прокси Cloudflare. Если в журнале ошибка 525, значит, Cloudflare перенаправляет проверку на HTTPS, где сертификата ещё нет. Переключите запись DNS в режим DNS only, дождитесь сертификата и верните Proxied.
+
+В Cloudflare подходит режим SSL/TLS «Full (strict)». Он действует на весь домен, поэтому включайте его, только если сертификаты есть и у остальных сайтов. Режим «Flexible» не подойдёт: будет бесконечное перенаправление.
 
 До первого деплоя сайт отвечает ошибкой 502, это нормально.
 
