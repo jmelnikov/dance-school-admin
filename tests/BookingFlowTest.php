@@ -16,6 +16,8 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 class BookingFlowTest extends WebTestCase
@@ -345,6 +347,26 @@ class BookingFlowTest extends WebTestCase
         $this->browser->submitForm('Сохранить', ['schedule[from1]' => '19', 'schedule[to1]' => '10']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.field-error', 'Понедельник');
+    }
+
+    #[DataProvider('missingPages')]
+    public function testMissingPageIsInRussian(string $url, string $title): void
+    {
+        // В режиме отладки вместо страницы 404 показывается трассировка
+        static::getContainer()->get('event_dispatcher')->addListener(
+            KernelEvents::REQUEST,
+            static fn (RequestEvent $event) => $event->getRequest()->attributes->set('showException', false),
+        );
+        $this->browser->request('GET', $url);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSelectorTextSame('h1', $title);
+    }
+
+    public static function missingPages(): iterable
+    {
+        yield 'календарь' => ['/c/000000000000', 'Календарь не найден'];
+        yield 'запись по неверной ссылке' => ['/c/000000000000/book/'.self::MONDAY_10, 'Календарь не найден'];
+        yield 'другая страница' => ['/unknown', 'Страница не найдена'];
     }
 
     #[DataProvider('phones')]

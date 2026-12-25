@@ -10,6 +10,7 @@
 <body>
 <header>
     <a class="logo" href="{{ path('home') }}">Онлайн-запись</a>
+    {% block nav %}
     <nav>
         {% if app.user %}
             {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('admin') }}">Моё расписание</a>{% endif %}
@@ -22,6 +23,7 @@
             <a href="{{ path('login') }}">Войти</a>
         {% endif %}
     </nav>
+    {% endblock %}
 </header>
 <main>
     {% for type, messages in app.flashes %}
