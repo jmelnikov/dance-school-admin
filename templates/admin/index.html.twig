@@ -1,0 +1,62 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Моё расписание{% endblock %}
+
+{% block body %}
+    {% set link = url('calendar', {slug: schedule.slug}) %}
+    <h1>{{ schedule.title }}</h1>
+
+    <section class="card">
+        <h2>Ссылка для клиентов</h2>
+        <div class="copy">
+            <input id="link" value="{{ link }}" readonly aria-label="Ссылка для клиентов">
+            <button type="button" id="copy">Скопировать</button>
+        </div>
+        <p><a href="{{ link }}">Открыть календарь</a></p>
+    </section>
+
+    <section class="card">
+        <h2>Расписание</h2>
+        <p>
+            {{ schedule.format.label }} формат{% if schedule.group %}, до {{ schedule.capacity }} участников{% endif %}
+        </p>
+        <ul class="plain">
+            {% for day, hours in schedule.workingHours %}
+                <li>{{ days[day] }}: {{ '%02d:00–%02d:00'|format(hours[0], hours[1]) }}</li>
+            {% endfor %}
+        </ul>
+        <p><a href="{{ path('admin_schedule') }}">Изменить</a></p>
+    </section>
+
+    <section class="card">
+        <h2>Ближайшие записи</h2>
+        {% for bookings in slots %}
+            {% set startsAt = bookings[0].startsAt %}
+            <h3>{{ startsAt|ru_date }}, {{ startsAt|date('H:i') }} <small>{{ bookings|length }} из {{ schedule.capacity }}</small></h3>
+            <ul class="plain">
+                {% for booking in bookings %}
+                    <li>
+                        {{ booking.firstName }} {{ booking.lastName }},
+                        <a href="tel:{{ booking.client.phone }}">{{ booking.client.phone|phone }}</a>
+                        <small>вебхук: {{ booking.webhookStatus.label }}</small>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>Пока никто не записался.</p>
+        {% endfor %}
+    </section>
+
+    <script>
+        document.getElementById('copy').addEventListener('click', async (event) => {
+            const input = document.getElementById('link');
+            input.select();
+            try {
+                await navigator.clipboard.writeText(input.value);
+            } catch {
+                document.execCommand('copy');
+            }
+            event.target.textContent = 'Скопировано';
+        });
+    </script>
+{% endblock %}

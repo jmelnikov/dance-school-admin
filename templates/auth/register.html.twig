@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Регистрация администратора{% endblock %}
+
+{% block body %}
+    <h1>Регистрация администратора</h1>
+    {{ form_start(form, {attr: {class: 'card'}}) }}
+        {{ form_widget(form) }}
+        <button>Продолжить</button>
+    {{ form_end(form) }}
+    <p>Уже есть расписание? <a href="{{ path('login') }}">Войти</a></p>
+{% endblock %}

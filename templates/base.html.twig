@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Онлайн-запись{% endblock %}</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+    <a class="logo" href="{{ path('home') }}">Онлайн-запись</a>
+    <nav>
+        {% if app.user %}
+            {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('admin') }}">Моё расписание</a>{% endif %}
+            <a href="{{ path('my') }}">Мои записи</a>
+            <form method="post" action="{{ path('logout') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                <button class="link">Выйти</button>
+            </form>
+        {% else %}
+            <a href="{{ path('login') }}">Войти</a>
+        {% endif %}
+    </nav>
+</header>
+<main>
+    {% for type, messages in app.flashes %}
+        {% for message in messages %}<p class="flash {{ type }}" role="status">{{ message }}</p>{% endfor %}
+    {% endfor %}
+    {% block body %}{% endblock %}
+</main>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Мои записи{% endblock %}
+
+{% macro when(booking) %}
+    <b>{{ booking.startsAt|ru_date }}, {{ booking.startsAt|date('H:i') }}–{{ booking.endsAt|date('H:i') }}</b><br>
+    <a href="{{ path('calendar', {slug: booking.schedule.slug}) }}">{{ booking.schedule.title }}</a>
+{% endmacro %}
+
+{% block body %}
+    <h1>Мои записи</h1>
+    {% for booking in upcoming %}
+        <section class="card booking">
+            <p>{{ _self.when(booking) }}</p>
+            <form method="post" action="{{ path('my_cancel', {id: booking.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('cancel') }}">
+                <button class="secondary">Отменить</button>
+            </form>
+        </section>
+    {% else %}
+        <p>Предстоящих записей нет.</p>
+    {% endfor %}
+
+    {% if archive %}
+        <h2>Прошедшие и отменённые</h2>
+        {% for booking in archive %}
+            <section class="card booking muted">
+                <p>{{ _self.when(booking) }}</p>
+                {% if booking.cancelled %}<span>Отменена</span>{% endif %}
+            </section>
+        {% endfor %}
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,31 @@
+# Запуск на сервере. Локальная разработка: compose.yaml в корне репозитория.
+name: dance-school-admin
+
+services:
+  app:
+    # Тег подставляет deploy.sh через файл .env рядом с этим файлом
+    image: ${IMAGE:?не задан образ}
+    # Наружу порт не открыт: запросы приходят через Caddy
+    ports:
+      - "127.0.0.1:${APP_PORT:-8090}:80"
+    env_file:
+      - path: app.env
+        required: false
+    environment:
+      DEFAULT_URI: https://dance-school-admin.mlnkv.dev
+    volumes:
+      # База и APP_SECRET. Том не удаляется при повторном деплое
+      - data:/app/var/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    logging:
+      options:
+        max-size: 10m
+        max-file: "3"
+    restart: unless-stopped
+
+volumes:
+  data:

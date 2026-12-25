@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Подтверждение номера{% endblock %}
+
+{% block body %}
+    <h1>Подтвердите номер</h1>
+    <form class="card" method="post">
+        <p>Введите код для {{ phone|phone }}. Тестовый код: <b>{{ testCode }}</b></p>
+        <div>
+            <label for="code">Код</label>
+            <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required autofocus>
+        </div>
+        <input type="hidden" name="_token" value="{{ csrf_token('confirm') }}">
+        <button>Подтвердить</button>
+    </form>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <h1>Запись клиентов по ссылке</h1>
+    <p>Настройте расписание, отправьте ссылку клиентам, и они запишутся сами.</p>
+    <p class="actions">
+        {% if is_granted('ROLE_ADMIN') %}
+            <a class="button" href="{{ path('admin') }}">Моё расписание</a>
+        {% else %}
+            <a class="button" href="{{ path('register') }}">Создать расписание</a>
+        {% endif %}
+        {% if not app.user %}<a class="button secondary" href="{{ path('login') }}">Войти</a>{% endif %}
+    </p>
+{% endblock %}
