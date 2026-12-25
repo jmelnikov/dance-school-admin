@@ -2,7 +2,7 @@ name: Тесты и деплой
 
 on:
   push:
-    branches: [prototype, main]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -59,7 +59,7 @@ jobs:
     if: >-
       vars.DEPLOY_ENABLED == 'true'
       && github.event_name != 'pull_request'
-      && github.ref_name == github.event.repository.default_branch
+      && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read

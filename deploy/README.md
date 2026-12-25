@@ -1,6 +1,6 @@
 # Деплой на dance-school-admin.mlnkv.dev
 
-GitHub Actions прогоняет тесты, собирает Docker-образ, публикует его в ghcr.io и по SSH обновляет контейнер на сервере. Деплой идёт после каждого пуша в основную ветку.
+GitHub Actions прогоняет тесты, собирает Docker-образ, публикует его в ghcr.io и по SSH обновляет контейнер на сервере. Деплой идёт после каждого пуша в `main`.
 
 ```
 браузер → Cloudflare → Caddy на сервере (443, Let's Encrypt) → контейнер (127.0.0.1:8081)
@@ -83,7 +83,7 @@ Settings → Secrets and variables → Actions → Secrets:
 
 ## 6. Первый деплой
 
-Actions → «Тесты и деплой» → Run workflow.
+Actions → «Тесты и деплой» → Run workflow, ветка `main`.
 
 ## Данные и откат
 
