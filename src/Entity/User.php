@@ -87,8 +87,4 @@ class User implements UserInterface
     {
         return $this->phone;
     }
-
-    public function eraseCredentials(): void
-    {
-    }
 }

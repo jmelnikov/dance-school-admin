@@ -16,3 +16,6 @@
 ###< phpunit/phpunit ###
 
 /.idea/
+
+# Схема настроек для IDE, Symfony создаёт её сам
+/config/schema.json
