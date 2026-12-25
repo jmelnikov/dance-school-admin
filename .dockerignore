@@ -1,4 +1,5 @@
 .git
+.github
 .idea
 .env.local
 .env.*.local
@@ -6,5 +7,6 @@ tests
 var
 vendor
 compose.yaml
+deploy
 Dockerfile
 *.md

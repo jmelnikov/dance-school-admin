@@ -1,0 +1,102 @@
+name: Тесты и деплой
+
+on:
+  push:
+    branches: [prototype, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
+
+jobs:
+  test:
+    name: Тесты
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+          extensions: mbstring, pdo_sqlite
+          coverage: none
+      - run: composer validate --strict --no-check-publish
+      - run: composer install --prefer-dist --no-progress --no-interaction
+      - run: php bin/phpunit
+
+  build:
+    name: Сборка образа
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      # В pull request образ только собирается, без публикации
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ env.IMAGE }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Деплой
+    needs: [test, build]
+    # Включается переменной репозитория DEPLOY_ENABLED=true, когда сервер готов
+    if: >-
+      vars.DEPLOY_ENABLED == 'true'
+      && github.event_name != 'pull_request'
+      && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://dance-school-admin.mlnkv.dev
+    steps:
+      - uses: actions/checkout@v7
+      - name: Настроить SSH
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
+          REMOTE_USER: ${{ secrets.DEPLOY_USER }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key)
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host server
+            HostName $HOST
+            Port ${PORT:-22}
+            User $REMOTE_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+          EOF
+      - name: Обновить приложение
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          scp deploy/compose.yaml deploy/deploy.sh server:/opt/dance-school-admin/
+          printf '%s' "$REGISTRY_TOKEN" | ssh server sh /opt/dance-school-admin/deploy.sh "$IMAGE" "$GITHUB_ACTOR"
+      - name: Проверить сайт снаружи
+        run: curl -fsS --retry 5 --retry-all-errors --retry-delay 5 -o /dev/null https://dance-school-admin.mlnkv.dev/
