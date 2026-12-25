@@ -1,0 +1,11 @@
+# Блок для /etc/caddy/Caddyfile
+dance-school-admin.mlnkv.dev {
+	tls {
+		# Let's Encrypt. Проверка TLS-ALPN через прокси Cloudflare не проходит, остаётся HTTP
+		issuer acme {
+			disable_tlsalpn_challenge
+		}
+	}
+	encode
+	reverse_proxy 127.0.0.1:8090
+}
